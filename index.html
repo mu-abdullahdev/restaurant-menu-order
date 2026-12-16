@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ember &amp; Oak — Menu &amp; Order</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="wrap topbar-inner">
+    <div class="brand"><span class="logo">E</span><div><h1>Ember &amp; Oak</h1><p>Kitchen · Grill · Café</p></div></div>
+    <div class="top-meta">Open today · 11 AM – 11 PM</div>
+  </div>
+</header>
+
+<main class="wrap layout">
+  <section class="menu-col">
+    <div class="hero">
+      <h2>Order from the menu</h2>
+      <p>Pick your dishes, review your cart, and we will take it from there. Prices include a clear breakdown — no surprises at the end.</p>
+    </div>
+
+    <div class="toolbar">
+      <label class="search-box">
+        <span class="sr-only">Search dishes</span>
+        <input id="searchInput" type="search" placeholder="Search dishes… e.g. burger, salmon, spicy" autocomplete="off">
+      </label>
+      <div class="filter-chips" role="group" aria-label="Dish filters">
+        <button type="button" class="chip" id="vegFilter" aria-pressed="false">Veg only</button>
+        <button type="button" class="chip" id="spicyFilter" aria-pressed="false">Spicy</button>
+        <button type="button" class="chip" id="popularFilter" aria-pressed="false">★ Popular picks</button>
+      </div>
+    </div>
+    <p class="result-count" id="resultCount" aria-live="polite"></p>
+
+    <nav class="tabs" id="categoryTabs" aria-label="Menu categories"></nav>
+    <div class="menu-grid" id="menuGrid"></div>
+    <div class="menu-empty" id="menuEmpty" hidden>
+      <p><strong>No dishes match that.</strong></p>
+      <p>Try a different search, or clear the filters to see the full menu.</p>
+      <button type="button" class="add-btn" id="clearFiltersBtn">Clear search &amp; filters</button>
+    </div>
+  </section>
+
+  <aside class="cart card" aria-label="Your order">
+    <div class="cart-head">
+      <h3>Your order</h3>
+      <button class="link-btn" id="clearCartBtn" type="button">Clear</button>
+    </div>
+    <div id="cartItems"></div>
+    <div class="cart-empty" id="cartEmpty">
+      <p><strong>Your cart is empty.</strong></p>
+      <p>Add a dish from the menu to get started.</p>
+    </div>
+    <div class="totals" id="cartTotals">
+      <div><span>Subtotal</span><strong id="subTotal">$0.00</strong></div>
+      <div id="deliveryRow" hidden><span>Delivery</span><strong id="deliveryTotal">$0.00</strong></div>
+      <div><span>Tax (5%)</span><strong id="taxTotal">$0.00</strong></div>
+      <div class="grand"><span>Total</span><strong id="grandTotal">$0.00</strong></div>
+    </div>
+    <p class="cart-note" id="cartNote"></p>
+
+    <form class="checkout" id="checkoutForm" novalidate>
+      <h4>Checkout</h4>
+      <label>Your name
+        <input id="customerName" type="text" placeholder="e.g. Ahmed Raza" autocomplete="name">
+      </label>
+      <label>Phone
+        <input id="customerPhone" type="tel" placeholder="e.g. 0300 1234567" autocomplete="tel">
+      </label>
+      <fieldset class="order-type">
+        <legend>How will you get it?</legend>
+        <label><input type="radio" name="orderType" value="table" checked> At a table</label>
+        <label><input type="radio" name="orderType" value="delivery"> Delivery</label>
+      </fieldset>
+      <label id="tableField">Table number
+        <input id="tableNumber" type="text" inputmode="numeric" placeholder="e.g. 7">
+      </label>
+      <label id="addressField" hidden>Delivery address
+        <input id="deliveryAddress" type="text" placeholder="House, street, area" autocomplete="street-address">
+      </label>
+      <label>Notes <span class="optional">(optional)</span>
+        <input id="orderNotes" type="text" placeholder="Less spicy, extra napkins…">
+      </label>
+      <p class="form-error" id="checkoutError" role="alert" hidden></p>
+      <button type="submit" class="place-btn" id="placeOrderBtn" disabled>Place order</button>
+    </form>
+
+    <div class="order-summary" id="orderSummary" hidden></div>
+  </aside>
+</main>
+
+<section class="wrap orders-section" aria-label="Orders and kitchen view">
+  <div class="orders-head">
+    <div>
+      <h2>Orders &amp; kitchen</h2>
+      <p id="ordersSummary">No orders yet. Placed orders will appear here for the kitchen.</p>
+    </div>
+    <div class="filter-chips" role="group" aria-label="Filter orders by status" id="orderFilters"></div>
+  </div>
+  <div class="orders-grid" id="ordersGrid"></div>
+  <div class="menu-empty" id="ordersEmpty">
+    <p><strong>No orders here yet.</strong></p>
+    <p>Place an order above, or pick a different status filter.</p>
+  </div>
+</section>
+
+<footer class="wrap footer">Restaurant Menu &amp; Order · Week 3, Day 4 · Built with plain HTML, CSS and JavaScript</footer>
+<script src="app.js"></script>
+</body>
+</html>
