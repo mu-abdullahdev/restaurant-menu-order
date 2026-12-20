@@ -1,5 +1,8 @@
 :root{--ink:#241a12;--muted:#75665a;--paper:#fffaf4;--card:#fff;--line:#eadfd2;--brand:#b84a1f;--brand-dark:#933812;--amber:#e59a2f;--green:#2e7d4f;--radius:16px}
 *{box-sizing:border-box}
+/* Grid/flex layouts below would otherwise override the hidden attribute
+   (checkout form, table/address fields, menu + orders grids). */
+[hidden]{display:none!important}
 body{margin:0;font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--paper);color:var(--ink)}
 .wrap{max-width:1120px;margin:0 auto;padding:0 20px}
 .topbar{background:#241a12;color:#fff}
@@ -116,3 +119,61 @@ button:focus-visible{outline:3px solid rgba(229,154,47,.55);outline-offset:2px}
 .cancel-btn{border:1px solid var(--line);background:#fff;color:#8f2b23;border-radius:10px;padding:10px 14px;font:inherit;font-weight:700;cursor:pointer}
 .cancel-btn:hover{border-color:#d9a49e;background:#fdf1ef}
 @media(max-width:860px){.orders-grid{grid-template-columns:1fr}.orders-head{align-items:start;flex-direction:column}}
+
+/* Day 5 — UI polish, mobile responsive, validation */
+.hint{color:var(--muted);font-size:12px;font-weight:400;line-height:1.4}
+.dish{transition:box-shadow .18s ease,transform .18s ease}
+.dish:hover{box-shadow:0 10px 26px rgba(90,50,20,.12);transform:translateY(-2px)}
+.order-card{transition:box-shadow .18s ease}
+.order-card:hover{box-shadow:0 10px 26px rgba(90,50,20,.1)}
+.add-btn,.chip,.tab,.cancel-btn,.place-btn{transition:background .15s ease,border-color .15s ease,transform .1s ease}
+.add-btn:active,.chip:active,.tab:active,.place-btn:active:not(:disabled){transform:scale(.97)}
+.add-btn.added{background:var(--green)}
+.tab,.chip{min-height:44px}
+.add-btn,.cancel-btn{min-height:44px}
+.qty button{width:36px;height:36px}
+.search-box input,.checkout input[type="text"],.checkout input[type="tel"]{font-size:16px}
+.mobile-cart-bar{display:none}
+@media(max-width:860px){
+  .mobile-cart-bar{position:fixed;left:14px;right:14px;bottom:14px;z-index:20;
+    display:flex;justify-content:space-between;align-items:center;gap:12px;
+    background:var(--brand);color:#fff;text-decoration:none;font-weight:800;
+    padding:15px 20px;border-radius:14px;box-shadow:0 12px 30px rgba(90,40,10,.35)}
+  .mobile-cart-bar[hidden]{display:none}
+  body{padding-bottom:76px}
+  .tabs{flex-wrap:nowrap;overflow-x:auto;padding-bottom:6px;scrollbar-width:none}
+  .tabs::-webkit-scrollbar{display:none}
+  .tab{flex:0 0 auto}
+  .cart{scroll-margin-top:16px}
+}
+@media(max-width:560px){
+  .hero{padding:20px}
+  .hero p{font-size:14px}
+  .brand h1{font-size:19px}
+  .logo{width:40px;height:40px;font-size:20px}
+  .dish{padding:16px}
+  .add-btn{align-self:stretch;text-align:center}
+  .order-actions .add-btn,.order-actions .cancel-btn{flex:1 1 100%;text-align:center}
+  .order-type label{min-height:44px}
+  .checkout input[type="text"],.checkout input[type="tel"]{padding:13px}
+  .place-btn{width:100%;padding:16px}
+  .filter-chips .chip{flex:1 1 auto}
+}
+@media(prefers-reduced-motion:reduce){
+  .dish,.order-card,.add-btn,.chip,.tab,.cancel-btn,.place-btn{transition:none}
+  .dish:hover{transform:none}
+}
+
+/* Day 6 — demo data */
+.demo-section{padding-bottom:20px}
+.demo-card{display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap;padding:20px 22px}
+.demo-card h2{margin:0 0 6px;font-size:20px}
+.demo-card p{margin:0;color:var(--muted);line-height:1.55;max-width:620px}
+.demo-status{margin-top:8px!important;color:var(--green)!important;font-size:14px;font-weight:600}
+.demo-status:empty{display:none}
+.demo-actions{display:flex;gap:8px;flex-wrap:wrap}
+.badge.demo{background:#e8e2f5;color:#5b4a8a;vertical-align:middle}
+@media(max-width:560px){
+  .demo-card{flex-direction:column;align-items:stretch}
+  .demo-actions .add-btn,.demo-actions .cancel-btn{flex:1 1 100%;text-align:center}
+}

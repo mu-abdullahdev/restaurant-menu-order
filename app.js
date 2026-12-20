@@ -108,7 +108,13 @@ function renderMenu() {
       <button type="button" class="add-btn" data-add="${d.id}">Add to order</button>
     </article>`).join("");
   document.querySelectorAll("[data-add]").forEach((btn) => {
-    btn.addEventListener("click", () => changeQty(btn.dataset.add, 1));
+    btn.addEventListener("click", () => {
+      changeQty(btn.dataset.add, 1);
+      const label = btn.textContent;
+      btn.textContent = "Added ✓";
+      btn.classList.add("added");
+      setTimeout(() => { btn.textContent = label; btn.classList.remove("added"); }, 900);
+    });
   });
 }
 
@@ -162,6 +168,12 @@ function renderCart() {
   $("taxTotal").textContent = money(t.tax);
   $("grandTotal").textContent = money(t.total);
   $("placeOrderBtn").disabled = entries.length === 0;
+  const bar = $("mobileCartBar");
+  if (bar) {
+    bar.hidden = entries.length === 0;
+    $("mobileCartText").textContent = `View order · ${t.count} item${t.count === 1 ? "" : "s"}`;
+    $("mobileCartTotal").textContent = money(t.total);
+  }
   $("cartNote").textContent = entries.length
     ? `${t.count} item${t.count === 1 ? "" : "s"} in your order.` +
       (orderType() === "delivery" && t.delivery
@@ -191,7 +203,16 @@ function loadOrders() {
     const raw = JSON.parse(localStorage.getItem(ORDERS_KEY) || "[]");
     if (!Array.isArray(raw)) return [];
     return raw.filter((o) => o && typeof o.id === "string" && Array.isArray(o.items))
-      .map((o) => ({ ...o, status: ORDER_STATUSES.includes(o.status) ? o.status : "New" }));
+      .map((o) => ({
+        ...o,
+        status: ORDER_STATUSES.includes(o.status) ? o.status : "New",
+        // Drop corrupt line items so the kitchen view never renders NaN.
+        items: o.items.filter((i) => i && typeof i.name === "string" &&
+          Number.isFinite(i.price) && i.price >= 0 &&
+          Number.isInteger(i.qty) && i.qty > 0),
+        total: Number.isFinite(o.total) ? o.total : 0,
+      }))
+      .filter((o) => o.items.length > 0);
   } catch { return []; }
 }
 
@@ -243,7 +264,7 @@ function renderOrders() {
       : `Table ${escapeHtml(o.table || "—")}`;
     const done = o.status === "Completed" || o.status === "Cancelled";
     return `<article class="order-card${done ? " is-done" : ""}">
-      <div class="order-top"><h3>${escapeHtml(o.id)}</h3>
+      <div class="order-top"><h3>${escapeHtml(o.id)}${o.demo ? ' <span class="badge demo">Demo</span>' : ""}</h3>
         <span class="status ${o.status.toLowerCase()}">${o.status}</span></div>
       <div class="order-meta">${escapeHtml(o.customer?.name || "Guest")} · ${escapeHtml(o.customer?.phone || "")}<br>
         ${where}${orderTime(o.placedAt) ? ` · ${orderTime(o.placedAt)}` : ""}</div>
@@ -298,22 +319,29 @@ function validateCheckout() {
   const problems = [];
   if (!/[A-Za-z]/.test(name) || name.length < 2) problems.push(["customerName", "Please enter your name."]);
   const digits = phone.replace(/\D/g, "");
-  if (!/^[+\d][\d\s\-()]*$/.test(phone) || digits.length < 7 || digits.length > 15) {
+  if (!/^[+\d(][\d\s\-()]*$/.test(phone) || digits.length < 7 || digits.length > 15) {
     problems.push(["customerPhone", "Please enter a valid phone number (7–15 digits)."]);
   }
-  if (type === "table" && !table) problems.push(["tableNumber", "Please enter your table number."]);
-  if (type === "delivery" && address.length < 8) {
-    problems.push(["deliveryAddress", "Please enter your full delivery address."]);
+  // Tables are 1–99: "0"/"00" are not tables, and "07" means table 7.
+  const tableNo = /^\d{1,2}$/.test(table) ? String(parseInt(table, 10)) : "";
+  if (type === "table" && (tableNo === "" || tableNo === "0")) {
+    problems.push(["tableNumber", "Please enter your table number (1–99)."]);
   }
-  return { problems, name, phone, type, table, address, notes: $("orderNotes").value.trim() };
+  if (type === "delivery" && (address.length < 8 || !/[A-Za-z]/.test(address) || !/\d/.test(address))) {
+    problems.push(["deliveryAddress", "Please enter your full delivery address, including the house number."]);
+  }
+  return { problems, name, phone, type, table: tableNo, address, notes: $("orderNotes").value.trim() };
 }
 
 function placeOrder(event) {
   event.preventDefault();
   if (!Object.keys(cart).length) return;
   const v = validateCheckout();
-  ["customerName", "customerPhone", "tableNumber", "deliveryAddress"].forEach((id) =>
-    $(id).classList.toggle("field-error", v.problems.some(([field]) => field === id)));
+  ["customerName", "customerPhone", "tableNumber", "deliveryAddress"].forEach((id) => {
+    const bad = v.problems.some(([field]) => field === id);
+    $(id).classList.toggle("field-error", bad);
+    $(id).setAttribute("aria-invalid", String(bad));
+  });
   const errorBox = $("checkoutError");
   if (v.problems.length) {
     errorBox.textContent = v.problems[0][1];
@@ -376,6 +404,82 @@ function renderOrderSummary(order) {
   $("orderSummary").scrollIntoView({ behavior: "smooth", block: "nearest" });
 }
 
+// ---- Day 6: demo data ----------------------------------------------------
+// Sample orders so a first-time visitor can see the kitchen view working.
+// Every demo order is tagged demo:true, so clearing removes only these —
+// real orders the visitor placed are always kept.
+
+function demoOrder(base, minutesAgo, fields) {
+  const items = fields.items.map(([id, qty]) => {
+    const d = dishById(id);
+    return { id, name: d.name, price: d.price, qty };
+  });
+  const subtotal = items.reduce((sum, i) => sum + i.price * i.qty, 0);
+  const delivery = fields.type === "delivery" && subtotal < FREE_DELIVERY_FROM ? DELIVERY_FEE : 0;
+  const tax = subtotal * TAX_RATE;
+  return {
+    ...fields,
+    items,
+    subtotal, delivery, tax, total: subtotal + delivery + tax,
+    demo: true,
+    placedAt: new Date(base - minutesAgo * 60 * 1000).toISOString(),
+  };
+}
+
+function buildDemoOrders(existing) {
+  const now = Date.now();
+  const samples = [
+    [8, { customer: { name: "Ahmed Raza", phone: "0300 1234567" }, type: "table", table: "7", address: "",
+      notes: "Less spicy, please.", status: "New",
+      items: [["wings", 1], ["burger", 2], ["lemonade", 2]] }],
+    [24, { customer: { name: "Fatima Noor", phone: "0321 7654321" }, type: "delivery", table: "",
+      address: "12 Main Street, Gulberg", notes: "", status: "Preparing",
+      items: [["pasta", 1], ["soup", 1], ["brownie", 1]] }],
+    [41, { customer: { name: "Bilal Hussain", phone: "0333 9876543" }, type: "table", table: "3", address: "",
+      notes: "Steak medium rare.", status: "Ready",
+      items: [["steak", 1], ["coffee", 1]] }],
+    [95, { customer: { name: "Ayesha Khan", phone: "0345 5550123" }, type: "delivery", table: "",
+      address: "48 Garden Road, Model Town", notes: "Ring the bell twice.", status: "Completed",
+      items: [["chicken", 2], ["hummus", 1], ["lemonade", 2], ["cheesecake", 1]] }],
+    [150, { customer: { name: "Ahmed Raza", phone: "0300 1234567" }, type: "table", table: "12", address: "",
+      notes: "", status: "Completed",
+      items: [["zinger", 1], ["coffee", 1]] }],
+    [210, { customer: { name: "Usman Tariq", phone: "0312 4448899" }, type: "delivery", table: "",
+      address: "5 Canal View, Johar Town", notes: "", status: "Cancelled",
+      items: [["salmon", 1], ["soup", 2]] }],
+  ];
+  // Number demo orders after the highest real order, so ids never collide
+  // with an order the visitor placed themselves.
+  let next = parseInt(nextOrderId(existing).replace(/^EO-/, ""), 10);
+  return samples.map(([minutesAgo, fields]) =>
+    demoOrder(now, minutesAgo, { id: "EO-" + String(next++).padStart(3, "0"), ...fields }));
+}
+
+function loadDemoData() {
+  const real = loadOrders().filter((o) => !o.demo);
+  const demo = buildDemoOrders(real);
+  saveOrders([...real, ...demo]);
+  renderOrders();
+  $("demoStatus").textContent =
+    `Loaded ${demo.length} demo orders — scroll down to the kitchen view and try moving one along. ` +
+    "Loading again replaces the demo orders instead of duplicating them.";
+  return demo.length;
+}
+
+function clearDemoData() {
+  const orders = loadOrders();
+  const real = orders.filter((o) => !o.demo);
+  const removed = orders.length - real.length;
+  saveOrders(real);
+  renderOrders();
+  $("demoStatus").textContent = removed
+    ? `Cleared ${removed} demo order${removed === 1 ? "" : "s"}. Your own orders were kept.`
+    : "There are no demo orders to clear.";
+  return removed;
+}
+
+$("loadDemoBtn").addEventListener("click", loadDemoData);
+$("clearDemoBtn").addEventListener("click", clearDemoData);
 $("searchInput").addEventListener("input", (e) => { searchText = e.target.value; renderMenu(); });
 [["vegFilter", "veg"], ["spicyFilter", "spicy"], ["popularFilter", "popular"]].forEach(([id, key]) => {
   $(id).addEventListener("click", () => {
@@ -390,7 +494,12 @@ document.querySelectorAll('input[name="orderType"]').forEach((radio) =>
   radio.addEventListener("change", syncOrderTypeFields));
 $("checkoutForm").addEventListener("submit", placeOrder);
 ["customerName", "customerPhone", "tableNumber", "deliveryAddress"].forEach((id) =>
-  $(id).addEventListener("input", () => $(id).classList.remove("field-error")));
+  $(id).addEventListener("input", () => {
+    $(id).classList.remove("field-error");
+    $(id).removeAttribute("aria-invalid");
+    // Once every marked field is being fixed, drop the stale error banner.
+    if (!document.querySelector(".field-error")) $("checkoutError").hidden = true;
+  }));
 
 renderTabs();
 renderMenu();

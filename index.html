@@ -43,7 +43,7 @@
     </div>
   </section>
 
-  <aside class="cart card" aria-label="Your order">
+  <aside class="cart card" id="cartCard" aria-label="Your order">
     <div class="cart-head">
       <h3>Your order</h3>
       <button class="link-btn" id="clearCartBtn" type="button">Clear</button>
@@ -64,10 +64,11 @@
     <form class="checkout" id="checkoutForm" novalidate>
       <h4>Checkout</h4>
       <label>Your name
-        <input id="customerName" type="text" placeholder="e.g. Ahmed Raza" autocomplete="name">
+        <input id="customerName" type="text" placeholder="e.g. Ahmed Raza" autocomplete="name" maxlength="60">
       </label>
       <label>Phone
-        <input id="customerPhone" type="tel" placeholder="e.g. 0300 1234567" autocomplete="tel">
+        <input id="customerPhone" type="tel" placeholder="e.g. 0300 1234567" autocomplete="tel" aria-describedby="phoneHint">
+        <span class="hint" id="phoneHint">7–15 digits — we only call about this order.</span>
       </label>
       <fieldset class="order-type">
         <legend>How will you get it?</legend>
@@ -75,13 +76,14 @@
         <label><input type="radio" name="orderType" value="delivery"> Delivery</label>
       </fieldset>
       <label id="tableField">Table number
-        <input id="tableNumber" type="text" inputmode="numeric" placeholder="e.g. 7">
+        <input id="tableNumber" type="text" inputmode="numeric" placeholder="e.g. 7" aria-describedby="tableHint">
+        <span class="hint" id="tableHint">Tables are numbered 1–99.</span>
       </label>
       <label id="addressField" hidden>Delivery address
-        <input id="deliveryAddress" type="text" placeholder="House, street, area" autocomplete="street-address">
+        <input id="deliveryAddress" type="text" placeholder="House, street, area" autocomplete="street-address" maxlength="120">
       </label>
       <label>Notes <span class="optional">(optional)</span>
-        <input id="orderNotes" type="text" placeholder="Less spicy, extra napkins…">
+        <input id="orderNotes" type="text" placeholder="Less spicy, extra napkins…" maxlength="140">
       </label>
       <p class="form-error" id="checkoutError" role="alert" hidden></p>
       <button type="submit" class="place-btn" id="placeOrderBtn" disabled>Place order</button>
@@ -90,6 +92,21 @@
     <div class="order-summary" id="orderSummary" hidden></div>
   </aside>
 </main>
+
+<section class="wrap demo-section" aria-label="Try the demo">
+  <div class="demo-card card">
+    <div>
+      <h2>Try it out</h2>
+      <p>New here? Load a few sample orders to see the kitchen view in action —
+        table and delivery orders in every status. Your own orders are never touched.</p>
+      <p class="demo-status" id="demoStatus" aria-live="polite"></p>
+    </div>
+    <div class="demo-actions">
+      <button type="button" class="add-btn" id="loadDemoBtn">Load demo orders</button>
+      <button type="button" class="cancel-btn" id="clearDemoBtn">Clear demo orders</button>
+    </div>
+  </div>
+</section>
 
 <section class="wrap orders-section" aria-label="Orders and kitchen view">
   <div class="orders-head">
@@ -106,7 +123,10 @@
   </div>
 </section>
 
-<footer class="wrap footer">Restaurant Menu &amp; Order · Week 3, Day 4 · Built with plain HTML, CSS and JavaScript</footer>
+<footer class="wrap footer">Restaurant Menu &amp; Order · Week 3 project, complete · Built with plain HTML, CSS and JavaScript</footer>
+<a class="mobile-cart-bar" id="mobileCartBar" href="#cartCard" hidden>
+  <span id="mobileCartText">View order</span><strong id="mobileCartTotal">$0.00</strong>
+</a>
 <script src="app.js"></script>
 </body>
 </html>
